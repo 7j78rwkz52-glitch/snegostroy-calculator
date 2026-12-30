@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Калькулятор снежных кирпичей для «Снегостроя»</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 96 66" aria-hidden="true"><path fill="#fff" d="M3 25 61 4 93 17 35 39Z"/><path fill="#aed9ea" d="M3 25 35 39V62L3 48Z"/><path fill="#67b6d2" d="M35 39 93 17V40L35 62Z"/><path fill="none" stroke="#154965" stroke-width="2" d="M3 25 61 4 93 17V40L35 62 3 48ZM3 25 35 39 93 17M35 39V62"/></svg>
+<div>Неофициальный калькулятор для «Снегостроя»
+<h1>Снежные кирпичи</h1>
+Кирпич 120 × 120 × 240 мм</div>
+</header>
+<noscript>Для расчёта включите JavaScript в браузере.</noscript>
+<main>
+<section id="editor" tabindex="-1">
+<a class="jump" id="quick" href="#result" hidden></a>
+<fieldset><legend>Размеры крепости</legend>
+<div class="pair">
+<label><input type="radio" name="mode" value="out" checked>Наружные</label>
+<label><input type="radio" name="mode" value="in">Внутренние</label>
+</div></fieldset>
+<div class="grid">
+<label>Длина, м<input id="l" value="2,4"></label>
+<label>Ширина, м<input id="w" value="1,92"></label>
+<label>Высота стен, м<input id="h" value="0,6"></label>
+<label>Запас, %<input id="r" value="15"></label>
+</div>
+<fieldset><legend>Толщина стен</legend>
+<div class="pair">
+<label><input type="radio" name="t" value="120" checked>120 мм</label>
+<label><input type="radio" name="t" value="240">240 мм</label>
+</div></fieldset>
+<h2>Проёмы</h2>
+<p id="guide">Отступ измеряется от внутреннего угла на плане. Для передней и задней стен считайте слева, для боковых сверху.</p>
+<div id="holes"></div>
+<div class="pair"><button id="door">+ Дверь</button><button id="window">+ Окно</button></div>
+<div role="alert" id="error"></div>
+<a class="jump" href="#result">К результату ↓</a>
+</section>
+<section id="result" tabindex="-1" hidden>
+<div id="summary" aria-live="polite" aria-atomic="true">
+<h2>Всего с запасом</h2>
+<div id="count"></div>
+<dl></dl>
+</div>
+<p class="warning"><b>Только оценка по объёму.</b> Расчёт не проверяет устойчивость и безопасность. Не учитывает перевязку, швы, свойства снега, крышу и перекрытия.</p>
+<button id="copy">Скопировать расчёт</button>
+<p id="status" role="status"></p>
+<h2>План сверху</h2>
+<div id="scheme"></div>
+<p>Схема условная. Для строительства не предназначена.</p>
+<details><summary>Как получился результат</summary>
+<p>Из площади наружного прямоугольника вычитаем внутреннюю. Умножаем разность на высоту, затем вычитаем площадь проёмов, умноженную на толщину. Каждый угол учитывается один раз.</p>
+<p>Делим объём кладки на 0,003456 м³. Число целых кирпичей округляем вверх. Для итога прибавляем процент к исходной дробной оценке и округляем вверх один раз. Это не точная раскладка.</p></details>
+<a class="jump" href="#editor">Изменить размеры ↑</a>
+</section>
+</main>
+<footer>Не связан с производителем. Размер кирпича указан по данным сайта snegostroy.ru/page48095033.html.</footer>
+</body></html>
