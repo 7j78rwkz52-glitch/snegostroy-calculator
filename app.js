@@ -122,22 +122,20 @@ function update(){
       mode:selected('mode'),t:Number(selected('t')),holes});
   } catch(e) {
     $('result').hidden=true;
-    document.querySelectorAll('.jump').forEach(el=>el.hidden=true);
+    $('more').hidden=true;scene(null);
     summary='';
     const field=$(e.field);
     if(!field) throw e;
     field.setAttribute('aria-invalid','true');
     const prefix=field.closest('#holes fieldset')?.querySelector('legend').textContent;
-    const message=(prefix?prefix+'. ':'')+field.labels[0].firstChild.textContent+'. '+e.message;
-    element('span',field.parentNode,' '+e.message).className='hint';
+    const message=(prefix?prefix+'. ':'')+field.labels[0].firstChild.textContent+'. '+e.message.replace('240 мм','0,24 м').replace('480 мм','0,48 м');
+    if(field.closest('details')) $('options').open=true;
     $('error').textContent=message;
     element('button',$('error'),'Перейти к полю').onclick=()=>field.focus();
     return;
   }
   $('result').hidden=false;
-  document.querySelectorAll('.jump').forEach(el=>el.hidden=false);
-  $('count').textContent=fmt(m.count)+' шт.';
-  $('quick').textContent='С запасом '+$('count').textContent+' ↓';
+  $('more').hidden=false;render(m);
   const dl=document.querySelector('dl');
   dl.replaceChildren();
   function line(label,value){
@@ -154,7 +152,7 @@ function update(){
   line('Площадь проёмов',fmt(m.area/1e6,6)+' м²');
   line('Объём кладки',fmt(m.volume/1e9,9)+' м³');
   draw(m);
-  summary=['Снежные кирпичи', $('summary').innerText,$('scheme').innerText,document.querySelector('.warning').textContent].join('\n');
+  summary=['Снежные кирпичи', $('result').innerText,dl.innerText,$('scheme').innerText,document.querySelector('.warning').textContent].join('\n');
 }
 $('editor').addEventListener('input',update);
 $('door').onclick=()=>add('door');
@@ -164,5 +162,75 @@ $('copy').onclick=async()=>{
   try {await navigator.clipboard.writeText(text);if(text===summary) $('status').textContent='Расчёт скопирован.'}
   catch {if(text===summary) $('status').textContent='Скопируйте текст вручную.\n'+text}
 };
-add('door',true);
+function scene(m){
+ const root=$('landscape');
+ root.replaceChildren();
+ const draw=svg(root,174,'Крепость');
+ const poly=(p,fill,stroke='none')=>draw('polygon',{points:p.map(a=>a.join(',')).join(' '),fill,stroke,'stroke-linejoin':'round'});
+ const line=(a,b,stroke='#80b7d4',width=.8)=>draw('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width});
+ const dot=(cx,cy,r,fill='white')=>draw('circle',{cx,cy,r,fill});
+ for(let i=0;i<32;i++)dot((i*47+12)%298,9+i*i*17%99,1+i%3*.5);
+ dot(242,35,18,'#ffc959');
+ draw('path',{d:'M0 95Q66 54 145 100T300 70V174H0Z',fill:'#bae4f6'});
+ draw('path',{d:'M0 95Q82 117 190 93T300 97V174H0Z',fill:'white'});
+ for(const [x,y,s] of [[18,108,.6],[43,110,.94],[267,106,.8],[287,110,.5]]){
+  line([x,y],[x,y-16],'#225574',3);
+  for(let j=0;j<3;j++){
+   const Y=y-(8+j*17)*s,r=(22-j*4)*s;
+   poly([[x-r,Y],[x,Y-37*s],[x+r,Y]],j?'#328697':'#216079');
+   poly([[x-r*.69,Y-11*s],[x,Y-37*s],[x+r*.68,Y-11*s],[x+2,Y-15*s],[x-4,Y-9*s]],'white');
+  }
+ }
+ if(!m)return;
+ const {L,W,H,t,cuts}=m;
+ const scale=Math.min(195/(L+W*.68),98/(H+L*.16+W*.36));
+ const P=(x,y,z)=>[149+(x+.68*y-(L+.68*W)/2)*scale,150+((x-L)*.16-y*.36-z)*scale];
+ draw('ellipse',{cx:151,cy:138,rx:109,ry:16,fill:'#d9effd'});
+ const [fx,fy]=P(0,W,H);
+ line([fx,fy],[fx,fy-41],'#174262',2);
+ poly([[fx+1,fy-41],[fx+33,fy-34],[fx+1,fy-26]],'#ed5527');
+ dot(fx,fy-42,2.5,'#174262');
+ function wall(side,x,y,u,v,color){
+  const length=u+v;
+  const at=(i,z)=>P(x+(u?i:0),y+(v?i:0),z);
+  const rect=(a,b,c,d)=>[at(a,c),at(b,c),at(b,d),at(a,d)];
+  poly(rect(0,length,0,H),color,'#679cba');
+  const rows=Math.min(10,Math.ceil(H/120)),cols=Math.min(16,Math.ceil(length/240));
+  for(let i=0;i<rows;i++){
+   const z=H*i/rows;
+   if(i)line(at(0,z),at(length,z));
+   for(let j=i%2 ? .5 : 1;j<cols;j++)line(at(length*j/cols,z),at(length*j/cols,H*(i+1)/rows));
+  }
+  for(const c of cuts.filter(c=>c.wall===side))poly(rect(c.X+t,c.X+t+c.u,c.Y,c.Y+c.v),'#245276','white');
+  const a=u||t,b=v||t;
+  poly([P(x,y,H),P(x+a,y,H),P(x+a,y+b,H),P(x,y+b,H)],'white','#689cb9');
+ }
+ wall(2,0,W-t,L,0,'#c4e5f7');
+ wall(3,0,0,0,W,'#e2f4ff');
+ wall(1,L-t,0,0,W,'#aed6f0');
+ wall(0,0,0,L,0,'#e5f6ff');
+ for(const [x,y,r] of [[41,132,8],[52,137,6],[247,147,9],[234,151,6],[259,150,5]]){
+  dot(x,y,r,'#b4dbf0');dot(x-1,y-2,r*.8);
+ }
+}
+function render(m){
+ const n=m.count;
+ const form=n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2;
+ $('intro').textContent=form===1?'Вам понадобятся':'Вам понадобится';
+ $('count').textContent=fmt(n);
+ $('noun').textContent=['снежный кирпич','снежных кирпича','снежных кирпичей'][form];
+ $('fun').textContent='В один ряд это '+fmt(n*24/100)+' м';
+ scene(m);
+}
+document.querySelectorAll('[data-for]').forEach(btn=>{
+ btn.onclick=()=>{
+  const key=btn.dataset.for,field=$(key);
+  const old=Number(field.value.replace(',','.'));
+  const step=key==='h'?100:500;
+  const min=key==='h'?100:document.querySelector('[value="out"]').checked?500:100;
+  field.value=meters(Math.min(100000,Math.max(min,(Number.isFinite(old)?Math.round(old*1000):0)+Number(btn.dataset.sign)*step)));
+  update();
+ };
+});
+numberGroups();
 update();
